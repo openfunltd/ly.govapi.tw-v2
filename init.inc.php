@@ -14,3 +14,7 @@ set_include_path(
 );
 MiniEngine::initEnv();
 OpenFunAPIHelper::setUsageLogPath('/srv/data/v2.ly.govapi.tw/usage');
+// 與 portal verify_token 用的同一把 secret；設了才採用 portal MCP 轉送的 X-OpenFun-Client-IP（usage log 記呼叫端 IP、標 via=portal-mcp）
+if (getenv('VERIFY_TOKEN_SECRET')) {
+    OpenFunAPIHelper::setInternalSecret(getenv('VERIFY_TOKEN_SECRET'));
+}
