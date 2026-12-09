@@ -144,6 +144,8 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'video.offset' => '秒數',
             'page_start' => '公報起始頁',
             'page_end' => '公報結束頁',
+            'pdf_file' => 'PDF檔名',
+            'pdf_page' => 'PDF起始頁',
             'source_url' => '來源網址',
             'imported_at' => '匯入時間',
         ];
