@@ -99,9 +99,9 @@ class LYAPI_Type_Speech extends LYAPI_Type
             ],
             '時間來源' => [
                 'es_field' => 'time_source',
-                'description' => '發言時間的來源：gazette-clock（公報時鐘戳記）／clip（IVOD Clip 起點）／interpolated（沿用前一個錨點）',
+                'description' => '發言時間的來源：gazette-clock（公報時鐘戳記）／clip（IVOD Clip 起點）／ai-transcript（與 IVOD 完整影片的 AI 逐字稿對齊）／interpolated（沿用前一個錨點，或在前後兩個錨點之間依字數內插）',
                 'type' => 'string',
-                'enum' => ['gazette-clock', 'clip', 'interpolated'],
+                'enum' => ['gazette-clock', 'clip', 'ai-transcript', 'interpolated'],
             ],
             'IVOD_ID' => [
                 'es_field' => 'video.ivod_id',
