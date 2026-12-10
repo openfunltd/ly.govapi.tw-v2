@@ -113,6 +113,8 @@ class LYAPI_Type_Meet extends LYAPI_Type
             'signals.vote_sections' => '表決段數',
             'signals.third_reading_sections' => '三讀段數',
             'signals.updated_at' => '更新時間',
+            // 匯入端 imports/gazette/import-speech.php 解析公報會議紀錄開頭（時間、地點、主席、議程、與會人員名單），每份公報文件一筆；內層欄位名稱本身就是中文
+            'gazette_header' => '公報會議資訊',
             'third_reading_bills.billNo' => '議案編號',
             'third_reading_bills.title' => '議案名稱',
             'third_reading_bills.laws' => '法律編號',

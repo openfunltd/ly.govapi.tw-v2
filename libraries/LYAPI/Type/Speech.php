@@ -87,6 +87,11 @@ class LYAPI_Type_Speech extends LYAPI_Type
                 'type' => 'string',
                 'enum' => ['委員', '主席', '官員', '其他'],
             ],
+            '發言者機關' => [
+                'es_field' => 'speaker_org',
+                'description' => '官員、學者專家等發言者的機關（對回會議紀錄開頭的與會人員名單）[例: 勞動部]',
+                'type' => 'string',
+            ],
             '發言者原文' => [
                 'es_field' => 'speaker_raw',
                 'description' => '公報上的發言者寫法 [例: 林委員德福]',
@@ -132,6 +137,7 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'speaker_name' => '發言者',
             'speaker_role' => '發言者身分',
             'speaker_title' => '發言者職稱',
+            'speaker_org' => '發言者機關', // 官員、學者專家等對回會議紀錄開頭的與會人員名單得到的機關（例：洪部長申翰 → 勞動部）；立法院幕僚為「立法院」，對不到為 null
             'turn_seq' => '質詢輪次',
             'turn_speaker' => '質詢輪次委員',
             'text' => '內文',
