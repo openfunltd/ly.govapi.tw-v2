@@ -92,6 +92,36 @@ class LYAPI_Type_Speech extends LYAPI_Type
                 'description' => '官員、學者專家等發言者的機關（對回會議紀錄開頭的與會人員名單）[例: 勞動部]',
                 'type' => 'string',
             ],
+            '表決代碼' => [
+                'es_field' => 'vote_id',
+                'description' => '宣讀表決名單的那則發言對應的表決（/vote/{表決代碼}）[例: 1156601_00002_61]',
+                'type' => 'string',
+            ],
+            '提案人' => [
+                'es_field' => 'proposals.proposers',
+                'description' => '宣讀的提案裡的提案人 [例: 廖偉翔]',
+                'type' => 'string',
+            ],
+            '連署人' => [
+                'es_field' => 'proposals.cosigners',
+                'description' => '宣讀的提案裡的連署人 [例: 賴士葆]',
+                'type' => 'string',
+            ],
+            '提案黨團' => [
+                'es_field' => 'proposals.caucus',
+                'description' => '黨團提案的提案黨團 [例: 民主進步黨立法院黨團]',
+                'type' => 'string',
+            ],
+            '議程項目議案編號' => [
+                'es_field' => 'agenda_items.bill_no',
+                'description' => '院會報告事項議程項目對到的議案編號 [例: 202110243360000]',
+                'type' => 'string',
+            ],
+            '黨團代表' => [
+                'es_field' => 'consensus.representatives',
+                'description' => '黨團共識／協商結論上的黨團代表 [例: 傅崐萁]',
+                'type' => 'string',
+            ],
             '發言者原文' => [
                 'es_field' => 'speaker_raw',
                 'description' => '公報上的發言者寫法 [例: 林委員德福]',
@@ -158,6 +188,33 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'images.thumb' => '縮圖網址', // 寬 300px 的 jpg；還沒產生時為 null
             'images.width' => '寬',
             'images.height' => '高',
+            'vote_id' => '表決代碼', // 宣讀表決名單那則才有，對應 /vote/{表決代碼}
+            'proposals' => '提案', // 宣讀的提案（附件裡的「案由／提案人／連署人」），一則常包好幾案，一案一筆
+            'proposals.title' => '標題', // 例：民進黨黨團提案、委員廖偉翔等提案
+            'proposals.subtitle' => '副標', // 例：院會提案
+            'proposals.reason' => '案由',
+            'proposals.other_text' => '其他內容', // 案由之後、提案人之前的說明等
+            'proposals.caucus' => '提案黨團', // 黨團提案才有，例：民主進步黨立法院黨團
+            'proposals.proposers' => '提案人', // 委員姓名（對回委員資料的寫法）
+            'proposals.cosigners' => '連署人',
+            'proposals.proposers_raw' => '提案人原文',
+            'proposals.cosigners_raw' => '連署人原文',
+            'proposals.line_start' => '起始行', // 這一案在內文（以換行切開）的第幾行，從 0 起算
+            'proposals.line_end' => '結束行',
+            'agenda_items' => '議程項目', // 院會報告事項的議程項目（「一、本院委員…擬具「…草案」，請審議案。／議事處意見：…」）
+            'agenda_items.number' => '序號',
+            'agenda_items.text' => '案由',
+            'agenda_items.opinion' => '議事處意見',
+            'agenda_items.bill_no' => '議案編號', // 對到的議案（/bill/{議案編號}），陣列：行政院一案送多部法律時會有多筆；對不到為空陣列
+            'agenda_items.bill_type' => '議案類別', // 陣列，跟議案編號一一對應
+            'agenda_items.line_start' => '起始行',
+            'agenda_items.line_end' => '結束行',
+            'consensus' => '黨團共識', // 發言裡附的黨團共識／協商結論
+            'consensus.title' => '標題',
+            'consensus.items' => '條文',
+            'consensus.representatives' => '黨團代表', // 委員姓名，照公報順序
+            'consensus.line_start' => '起始行',
+            'consensus.line_end' => '結束行',
             'imported_at' => '匯入時間',
         ];
     }
