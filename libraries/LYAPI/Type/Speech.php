@@ -153,6 +153,11 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'pdf_file' => 'PDF檔名',
             'pdf_page' => 'PDF起始頁',
             'source_url' => '來源網址',
+            'images' => '圖片', // 這則發言內嵌的公報圖片（掃描的書面報告、手寫提案單、對照表…），依出現順序；分隔線等小圖不列
+            'images.url' => '網址',
+            'images.thumb' => '縮圖網址', // 寬 300px 的 jpg；還沒產生時為 null
+            'images.width' => '寬',
+            'images.height' => '高',
             'imported_at' => '匯入時間',
         ];
     }
