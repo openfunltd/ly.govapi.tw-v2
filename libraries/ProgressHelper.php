@@ -175,6 +175,30 @@ class ProgressHelper
                         $entry['公布狀態'] = $log->公布狀態;
                     }
                     $bill_log['咨請公布-' . ($log->發文字號 ?? $log_date)] = $entry;
+                } elseif ($log->狀態 == '覆議') {
+                    // 行政院移請覆議；被覆議那次咨請公布的每個議案都有這筆，以覆議案編號合併
+                    $entry = [
+                        '進度' => '覆議',
+                        '會議日期' => $log_date,
+                        '覆議範圍' => $log->覆議範圍 ?? null,
+                        '被覆議發文字號' => $log->被覆議發文字號 ?? null,
+                        '關係文書' => array_map(fn($no) => ['billNo' => $no, '類型' => '覆議案'], $log->覆議案 ?? []),
+                    ];
+                    foreach (['表決日期', '會議代碼', '覆議結果'] as $k) {
+                        if ($log->{$k} ?? false) {
+                            $entry[$k] = $log->{$k};
+                        }
+                    }
+                    $bill_log['覆議-' . implode(',', $log->覆議案 ?? [$log_date])] = $entry;
+                } elseif ($log->狀態 == '總統公布') {
+                    $entry = [
+                        '進度' => '總統公布',
+                        '會議日期' => $log_date,
+                        '總統令字號' => $log->總統令字號 ?? null,
+                        '令id' => $log->令id ?? null,
+                        '公報網址' => $log->公報網址 ?? null,
+                    ];
+                    $bill_log['總統公布-' . ($log->令id ?? $log_date)] = $entry;
                 }
             }
         }
@@ -199,14 +223,10 @@ class ProgressHelper
             if (strpos($b['進度'], '二讀') !== false and strpos($a['進度'], '三讀') !== false) {
                 return 1;
             }
-            // 咨請公布在三讀之後（會期最後一天可能三讀當天就發文）
-            if ($a['進度'] == '咨請公布' and $b['進度'] != '咨請公布') {
-                return 1;
-            }
-            if ($b['進度'] == '咨請公布' and $a['進度'] != '咨請公布') {
-                return -1;
-            }
-            return 0;
+            // 三讀之後的流程排在同一天的其他進度之後（會期最後一天可能三讀當天就發文）；
+            // 同一天依 覆議 → 咨請公布（覆議後再咨請）→ 總統公布
+            $post = ['覆議' => 1, '咨請公布' => 2, '總統公布' => 3];
+            return ($post[$a['進度']] ?? 0) <=> ($post[$b['進度']] ?? 0);
         });
         if ($ret->id == '未分類') {
             // 未分類就只包含議案
