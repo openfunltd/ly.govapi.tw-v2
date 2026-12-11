@@ -77,16 +77,21 @@ class ProgressHelper
             $groups[] = $group;
         }
 
-        $new_groups = [ [] ];
+        // 跟其他議案都連不上的單獨議案：只有一讀（還沒審查）的才收進「未分類」；
+        // 自己有走到審查、協商、三讀等進度的自成一組，不然「未分類」會被它的進度冠上 id，
+        // 只有一讀的孤兒提案看起來就像也被審查過
+        $singles = [];
+        $logs = [];
         foreach ($groups as $group) {
-            if (count($group) == 1) {
-                $new_groups[0][] = $group[0];
+            $log = self::getLogFromBills($group);
+            if (count($group) == 1 and $log->id == '未分類') {
+                $singles[] = $group[0];
             } else {
-                $new_groups[] = $group;
+                $logs[] = $log;
             }
         }
-
-        return array_map(['ProgressHelper', 'getLogFromBills'], $new_groups);
+        array_unshift($logs, self::getLogFromBills($singles));
+        return $logs;
     }
 
     public static function getLogFromBills($bills)
