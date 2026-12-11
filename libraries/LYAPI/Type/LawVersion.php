@@ -56,7 +56,17 @@ class LYAPI_Type_LawVersion extends LYAPI_Type
             ],
             '歷程.進度' => [
                 'es_field' => 'history.進度.keyword',
-                'description' => '歷程.進度 [例: 一讀]',
+                'description' => '歷程.進度 [例: 一讀]（三讀之後另有 覆議、咨請公布、總統公布）',
+                'type' => 'string',
+            ],
+            '歷程.總統令字號' => [
+                'es_field' => 'history.總統令字號.keyword',
+                'description' => '公布這個版本的總統令字號，資料來自歐噴資料庫「總統令」[例: 華總一經字第11400124061號]',
+                'type' => 'string',
+            ],
+            '歷程.發文字號' => [
+                'es_field' => 'history.發文字號.keyword',
+                'description' => '立法院咨請總統公布的發文字號 [例: 台立院議字第1140703898號]',
                 'type' => 'string',
             ],
             '現行版本' => [
