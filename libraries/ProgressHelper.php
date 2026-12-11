@@ -33,7 +33,13 @@ class ProgressHelper
                 if (in_array($log->狀態, [
                     '委員會審查',
                 ])) {
-                    $key = "{$log->狀態}-{$log->{'院會/委員會'}}-{$log->日期[0]}";
+                    // 有會議代碼就用會議代碼比對：同一場審查，議事網流程寫「司法及法制委員會」，
+                    // 從會議議程補上的寫「委員會」，用院會/委員會＋日期會對不上
+                    if ($log->會議代碼 ?? false) {
+                        $key = "{$log->狀態}-{$log->會議代碼}";
+                    } else {
+                        $key = "{$log->狀態}-{$log->{'院會/委員會'}}-{$log->日期[0]}";
+                    }
                     if (!array_key_exists($key, $match_keys)) {
                         $match_keys[$key] = $idx;
                     } elseif ($idx != $match_keys[$key]) {
