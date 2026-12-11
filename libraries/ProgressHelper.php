@@ -163,6 +163,18 @@ class ProgressHelper
                         '會議日期' => $log_date,
                         '會議代碼' => $log->會議代碼 ?? '',
                     ];
+                } elseif ($log->狀態 == '咨請公布') {
+                    // 三讀後立法院發文咨請總統公布；併案的議案各自都有這筆，以發文字號合併
+                    $entry = [
+                        '進度' => '咨請公布',
+                        '會議日期' => $log_date,
+                        '發文字號' => $log->發文字號 ?? null,
+                        '網址' => $log->網址 ?? null,
+                    ];
+                    if ($log->公布狀態 ?? false) {
+                        $entry['公布狀態'] = $log->公布狀態;
+                    }
+                    $bill_log['咨請公布-' . ($log->發文字號 ?? $log_date)] = $entry;
                 }
             }
         }
@@ -186,6 +198,13 @@ class ProgressHelper
             }
             if (strpos($b['進度'], '二讀') !== false and strpos($a['進度'], '三讀') !== false) {
                 return 1;
+            }
+            // 咨請公布在三讀之後（會期最後一天可能三讀當天就發文）
+            if ($a['進度'] == '咨請公布' and $b['進度'] != '咨請公布') {
+                return 1;
+            }
+            if ($b['進度'] == '咨請公布' and $a['進度'] != '咨請公布') {
+                return -1;
             }
             return 0;
         });
