@@ -138,6 +138,20 @@ class LYAPI_Type
     }
 
     /**
+     * collection api 預設不列出的資料（例：法律版本的 OCR 版本）。回傳 null 表示沒有，或：
+     * [
+     *   'param' => 加上這個參數（任何非空值）才列出，例：包含OCR
+     *   'description' => 參數說明（swagger 用）
+     *   'unless_filters' => 有指定這些 filter 時也列出（例：直接指定版本編號）
+     *   'must_not' => ES must_not 條件
+     * ]
+     */
+    public static function defaultHidden()
+    {
+        return null;
+    }
+
+    /**
      * 預設的 collection api 回傳資料筆數，可被 limit 參數覆寫
      */
     public static function defaultLimit()

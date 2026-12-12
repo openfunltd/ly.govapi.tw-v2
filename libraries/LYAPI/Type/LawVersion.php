@@ -23,6 +23,15 @@ class LYAPI_Type_LawVersion extends LYAPI_Type
             'action' => '動作',
             'history' => '歷程',
             'current' => '現行版本',
+            'ocr' => 'OCR',
+            'source' => '資料來源',
+            'publish_status' => '公布狀態',
+            'dispatch_no' => '咨請公布發文字號',
+            'pdf_url' => '條文PDF',
+            'gazette_check' => '公報比對',
+            'gazette_check.result' => '結果',
+            'gazette_check.gazette' => '公報編號',
+            'gazette_check.checked_at' => '比對時間',
         ];
     }
 
@@ -71,9 +80,21 @@ class LYAPI_Type_LawVersion extends LYAPI_Type
             ],
             '現行版本' => [
                 'es_field' => 'current.keyword',
-                'description' => '現行版本',
+                'description' => '現行版本（三讀未公布：三讀後沒有總統公布的 OCR 版本，見 包含OCR）',
                 'type' => 'string',
-                'enum' => ['現行', '非現行'],
+                'enum' => ['現行', '非現行', '三讀未公布'],
+            ],
+        ];
+    }
+
+    public static function defaultHidden()
+    {
+        return [
+            'param' => '包含OCR',
+            'description' => '三讀後沒有總統公布（例：行政院不副署）的法律，用立法院咨請公布文附的三讀通過條文掃描檔 OCR 補上的版本，預設不列出；加 包含OCR=1 才列出（直接指定版本編號時一律列出）',
+            'unless_filters' => ['版本編號'],
+            'must_not' => [
+                ['term' => ['ocr' => true]],
             ],
         ];
     }

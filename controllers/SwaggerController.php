@@ -76,6 +76,17 @@ class SwaggerController extends MiniEngine_Controller
                 ],
             ];
         }
+        if ($hidden = $class_name::defaultHidden()) {
+            $parameters[] = [
+                'name' => $hidden['param'],
+                'in' => 'query',
+                'description' => $hidden['description'],
+                'required' => false,
+                'schema' => [
+                    'type' => 'integer',
+                ],
+            ];
+        }
         $parameters[] = [
             'name' => 'page',
             'in' => 'query',

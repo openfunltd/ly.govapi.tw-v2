@@ -157,6 +157,18 @@ class LYAPI_SearchAction
             }
         }
 
+        if ($hidden = LYAPI_Type::run($type, 'defaultHidden')) {
+            $show = array_filter(self::getParams($hidden['param']));
+            foreach ($hidden['unless_filters'] ?? [] as $f) {
+                if (self::getParams($f)) {
+                    $show = true;
+                }
+            }
+            if (!$show) {
+                $cmd->query->bool->must_not = $hidden['must_not'];
+            }
+        }
+
         if (self::getParams('q')) {
             $records->query = new StdClass;
             $records->query->q = self::getParam('q');
