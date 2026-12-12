@@ -104,6 +104,18 @@ class ProgressHelper
     {
         $ret = new StdClass;
         $ret->id = "未分類";
+        // 一組裡有走到不同進度的議案時，id 取走最遠的進度（三讀 > 審查完成 > 委員會審查），同一種進度取日期較晚的；
+        // 以前是最後一筆議案說了算，三讀的議案後面接一筆只有委員會審查的併案，整組就被標成委員會審查（例：老年農民福利津貼暫行條例第 11 屆）
+        $rank = ['未分類' => 0, '委員會審查' => 1, '審查完成' => 2, '三讀' => 3];
+        $id_rank = 0;
+        $id_date = '';
+        $set_id = function ($stage, $date, $id) use ($ret, $rank, &$id_rank, &$id_date) {
+            if ($rank[$stage] > $id_rank or ($rank[$stage] == $id_rank and $date >= $id_date)) {
+                $ret->id = $id;
+                $id_rank = $rank[$stage];
+                $id_date = $date ?? '';
+            }
+        };
         $bill_log = [];
         foreach ($bills as $bill) {
             if ($bill->提案來源 == '審查報告') {
@@ -126,7 +138,7 @@ class ProgressHelper
             foreach ($bill->議案流程 as $log) {
                 $log_date = $log->日期[0] ?? null;
                 if ($log->狀態 == '委員會發文' and $bill->提案來源 == '審查報告') {
-                    $ret->id = "審查完成-{$log_date}-{$bill->議案編號}";
+                    $set_id('審查完成', $log_date, "審查完成-{$log_date}-{$bill->議案編號}");
                     $bill_log["發文-{$bill->議案編號}"] = [
                         '關係文書' => [
                             '連結' => $bill->相關附件[0]->網址 ?? null,
@@ -138,7 +150,7 @@ class ProgressHelper
                         '會議代碼' => $log->會議代碼 ?? '',
                     ];
                 } elseif ($log->狀態 == '委員會審查') {
-                    $ret->id = "委員會審查-{$log_date}-{$log->會議代碼}";
+                    $set_id('委員會審查', $log_date, "委員會審查-{$log_date}-{$log->會議代碼}");
                     $bill_log["審查-{$log_date}"] = [
                         '進度' => '委員會審查',
                         '會議日期' => $log_date,
@@ -168,7 +180,7 @@ class ProgressHelper
                         '會議代碼' => $log->會議代碼 ?? '',
                     ];
                 } elseif ($log->狀態 == '三讀') {
-                    $ret->id = "三讀-{$log_date}";
+                    $set_id('三讀', $log_date, "三讀-{$log_date}");
                     $bill_log["三讀-{$log_date}"] = [
                         '進度' => '三讀',
                         '會議日期' => $log_date,
