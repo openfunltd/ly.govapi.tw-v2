@@ -129,6 +129,20 @@ class LYAPI_Type_Legislator extends LYAPI_Type
         if ($data->照片位址 ?? false) {
             $data->照片位址 = str_replace('http://', 'https://', $data->照片位址);
         }
+        // 黨籍對到內政部政黨編號與黨徽（見 LYAPI_Party）；無黨籍、對不到的政黨給 null
+        if (property_exists($data, '黨籍')) {
+            $data->黨籍政黨編號 = LYAPI_Party::id($data->黨籍);
+            $data->黨籍黨徽 = LYAPI_Party::logo($data->黨籍);
+        }
         return $data;
+    }
+
+    public static function reverseField($field)
+    {
+        // 黨籍政黨編號、黨籍黨徽是從黨籍算出來的：output_fields 指定它們時要從 ES 取 party
+        if (in_array($field, ['黨籍政黨編號', '黨籍黨徽'])) {
+            return 'party';
+        }
+        return parent::reverseField($field);
     }
 }
