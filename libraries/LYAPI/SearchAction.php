@@ -164,8 +164,11 @@ class LYAPI_SearchAction
                     $show = true;
                 }
             }
-            if (!$show) {
+            if (!$show and !empty($hidden['must_not'])) {
                 $cmd->query->bool->must_not = $hidden['must_not'];
+            }
+            if ($show and !empty($hidden['extra_index'])) {
+                $extra_index = $hidden['extra_index'];
             }
         }
 
@@ -254,6 +257,9 @@ class LYAPI_SearchAction
         }
 
         $index_type = LYAPI_Type::run($type, 'getIndexType') ?? $type;
+        if (!empty($extra_index)) {
+            $index_type .= ",{prefix}{$extra_index}";
+        }
         $obj = Elastic::dbQuery("/{prefix}{$index_type}/_search", 'GET', json_encode($cmd));
         $records->total = $obj->hits->total->value;
         if ($records->limit) {
@@ -305,6 +311,9 @@ class LYAPI_SearchAction
         $id = rawurlencode($id);
         $index_type = LYAPI_Type::run($type, 'getIndexType') ?? $type;
         $obj = Elastic::dbQuery("/{prefix}{$index_type}/_doc/{$id}", 'GET');
+        if ($obj->found === false and ($hidden = LYAPI_Type::run($type, 'defaultHidden')) and !empty($hidden['extra_index'])) {
+            $obj = Elastic::dbQuery("/{prefix}{$hidden['extra_index']}/_doc/{$id}", 'GET');
+        }
         if ($obj->found === false) {
             $records = new StdClass;
             $records->error = true;

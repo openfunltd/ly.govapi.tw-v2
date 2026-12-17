@@ -143,7 +143,9 @@ class LYAPI_Type
      *   'param' => 加上這個參數（任何非空值）才列出，例：包含OCR
      *   'description' => 參數說明（swagger 用）
      *   'unless_filters' => 有指定這些 filter 時也列出（例：直接指定版本編號）
-     *   'must_not' => ES must_not 條件
+     *   'must_not' => ES must_not 條件（沒加參數時套用）
+     *   'extra_index' => 加了參數時一起查的另一個 index（例：公報發言加 包含AI=1 時一起查 speech_ai）；
+     *                    單筆 /{type}/{id} 在主 index 找不到時也會到這裡找
      * ]
      */
     public static function defaultHidden()

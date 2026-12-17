@@ -4,6 +4,10 @@
  * 公報發言（speech index）：公報逐字稿以「一次發言」為單位的 block。
  * 匯入端：ly.govapi.tw 的 imports/gazette/import-speech.php（切分規則在 GazetteSpeechParser.php）。
  * 公報每個字都在某個 block 裡（附件、議事錄也在），所以 q= 關鍵字搜尋等於公報內文全文搜尋。
+ *
+ * 包含AI=1：一起查 speech_ai index，就是還沒有公報的會議日的 AI 版逐字稿（一則發言一筆，欄位同上，另有 來源、AI版本）。
+ * 同一場會議同一天只會有一種來源：有公報就只有公報；沒有公報時是 AI 修正（最新的終結版），再沒有才是 AI 轉錄。
+ * 匯入端：ly.govapi.tw 的 imports/segment/index-ai-speech.py。
  */
 class LYAPI_Type_Speech extends LYAPI_Type
 {
@@ -138,6 +142,12 @@ class LYAPI_Type_Speech extends LYAPI_Type
                 'type' => 'string',
                 'enum' => ['gazette-clock', 'clip', 'ai-transcript', 'interpolated'],
             ],
+            '來源' => [
+                'es_field' => 'source',
+                'description' => '加 包含AI=1 時才有 AI 版：AI修正（AI 逐字稿經語者校正與文字修正的版本）／AI轉錄（影片語音辨識原始結果）。公報發言沒有這個欄位，不能用來篩公報',
+                'type' => 'string',
+                'enum' => ['AI修正', 'AI轉錄'],
+            ],
             'IVOD_ID' => [
                 'es_field' => 'video.ivod_id',
                 'description' => '對應的 Full 影片 IVOD_ID [例: 17504]',
@@ -178,6 +188,7 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'video' => '影片',
             'video.ivod_id' => 'IVOD_ID',
             'video.offset' => '秒數',
+            'video.end' => '結束秒數', // AI 版才有：這則發言結束的影片秒數
             'page_start' => '公報起始頁',
             'page_end' => '公報結束頁',
             'pdf_file' => 'PDF檔名',
@@ -215,6 +226,8 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'consensus.representatives' => '黨團代表', // 委員姓名，照公報順序
             'consensus.line_start' => '起始行',
             'consensus.line_end' => '結束行',
+            'source' => '來源', // 公報／AI修正／AI轉錄（公報發言在 ES 裡沒有這個欄位，輸出時補上「公報」）
+            'ai_version' => 'AI版本', // AI 版才有，對應 /meet_ai_transcript 的版本，例：終結版-2；AI 轉錄為「原始」
             'imported_at' => '匯入時間',
         ];
     }
@@ -252,6 +265,23 @@ class LYAPI_Type_Speech extends LYAPI_Type
         return [
             '委員會代號' => ['committee', ['委員會代號', '委員會名稱']],
         ];
+    }
+
+    public static function defaultHidden()
+    {
+        return [
+            'param' => '包含AI',
+            'description' => '加 包含AI=1 時，一起列出還沒有公報的會議日的 AI 版逐字稿發言（發言編號 ai-{IVOD_ID}-{秒數}，來源為 AI修正 或 AI轉錄）。同一場會議同一天只會有一種來源：有公報就只有公報，公報出來後 AI 版會移除；預設只列公報',
+            'extra_index' => 'speech_ai',
+        ];
+    }
+
+    public static function customData($data, $id)
+    {
+        if (!isset($data->來源)) {
+            $data->來源 = '公報';
+        }
+        return $data;
     }
 
     public static function getRelations()
