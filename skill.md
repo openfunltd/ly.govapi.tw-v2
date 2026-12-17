@@ -257,6 +257,33 @@ curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/law_versio
 curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/law_versions?現行版本=三讀未公布&包含OCR=1"
 ```
 
+## 立委的參選紀錄：得票數、選舉公報政見、財產申報（在 CCAPI 查）
+
+LYAPI 只有立委在立法院的資料（委員資料、提案、發言、表決）。
+參選時的**得票數、得票率、同選區排名、選舉公報的學歷、經歷、政見與相片**，在姊妹專案 CCAPI（地方議會開放 API，歐噴資料庫 [`tw.openfun~api~tw.ccapi`](https://data.openfun.tw/datasets/tw.openfun~api~tw.ccapi)）的立法院資料裡，子網域是 `ly.cc.govapi.tw`：
+
+```bash
+# 1. 先查委員在 CCAPI 的記錄，拿參選代碼與人物代碼（屆次＋姓名，姓名跟 LYAPI 的 委員姓名 相同）
+curl "https://ly.cc.govapi.tw/api/councilors?屆次=11&姓名=賴士葆"
+# => 參選代碼 ELC-L0-11:63000-8:2、人物代碼 ELC-N0-03:63000-3:9
+
+# 2. 這一屆參選的那筆：得票數、得票率、得票排名、當選、學歷、經歷、政見、相片路徑、來源（選舉公報 PDF 與頁碼）
+curl "https://ly.cc.govapi.tw/api/candidates?候選人代碼=ELC-L0-11:63000-8:2"
+
+# 3. 同一個人歷次參選（人物代碼是中選會依姓名＋生日串連的，跨屆、跨選舉種類都是同一個）
+curl "https://ly.cc.govapi.tw/api/candidates?人物代碼=ELC-N0-03:63000-3:9"
+#    也當過縣市議員嗎：用同一個人物代碼查全部地方議會
+curl "https://all.cc.govapi.tw/api/councilors?人物代碼=ELC-N0-03:63000-3:9"
+
+# 4. 不分區：政見是政黨層級的，在屆期的「政黨票」（各黨政黨票得票數、得票率、政見）
+curl "https://ly.cc.govapi.tw/api/terms?屆次=11"
+```
+
+- 參選資料從第 3 屆起才有；第 3～6 屆的不分區與僑居國外國民立委，當時依區域得票分配席次，沒有個別候選人資料，對不到參選代碼。
+- 選舉公報的學歷、經歷、政見是從公報 PDF 萃取的，以第 8 屆起的區域與原住民立委為主。萃取偶爾會把欄位混在一起（例：政見混進經歷），引用前請用回傳的 `來源`（選舉公報官方網址與頁碼）核對。
+- 同一個人物代碼也能查財產申報（監察院廉政專刊刊登的財產申報、變動財產申報）：`https://ly.cc.govapi.tw/api/declarations?人物代碼=…`。
+- CCAPI 的用法（子網域＝議會代碼、路徑一律加 `/api/`、篩選欄位）見 `https://ly.cc.govapi.tw/skill.md`。
+
 ## Swagger / OpenAPI 文件
 
 完整的欄位定義、每種型別實際支援的篩選欄位，都可以從動態產生的 OpenAPI spec 查到：
