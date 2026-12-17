@@ -16,7 +16,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
   "https://ly.govapi.tw/v2/bills?limit=1"
 ```
 
-**透過歐噴 MCP 連線的 agent**：直接用 `openfun_api_call` 工具（slug `tw.openfun~api~legislation`、path 為相對於 Base URL 的路徑）呼叫本 API，不需要自己取得 Token，以下可跳過。
+**透過歐噴 MCP 連線的 agent**：直接用 `openfun_api_call` 工具（slug `tw.openfun~api~legislation`、path 為相對於 Base URL 的路徑）呼叫本 API，不需要自己取得 Token，以下可跳過。查詢參數**整串寫在 path 裡**（例：`/speeches?文件編號=1154904_00004&順序:141,213&output_fields=順序&output_fields=內文`）：範圍篩選 `欄位:起,迄` 沒有 `=`，放進 query 物件會被當成不認得的參數而默默忽略；重複給的參數（`output_fields`、`sort`、`agg`）也直接在 path 裡重複寫。
 
 **取得 Token 方式（Device Authorization Grant）：**
 ```bash
@@ -54,9 +54,54 @@ curl -s -X POST https://data.openfun.tw/api/v1/auth/token \
 
 ---
 
+## ⚠️ 控制每次拿的資料量（AI agent 必讀）
+
+會議、逐字稿的資料很大：一場院會的公報發言約 1300 則、14 萬字（約 420KB），`/meet/{會議代碼}` 單筆就可能 80KB 以上。先看自己屬於哪一種情境：
+
+**A. 回應會直接進到你的 context（MCP 工具、直接讀 curl 輸出）**：每次呼叫控制在 **20KB 以內**（約 6000 中文字）。回應留在 context 裡會一直佔空間，而且有些 MCP 客戶端單次上限約 50KB，超過會被截斷。
+
+**B. 你能寫程式、把回應存成檔案再處理（例如用 curl 寫檔，再用 jq、Python 篩選統計）**：可以大量抓（整場逐字稿、整年的發言都可以），用 `limit=100` 翻頁存檔即可；但**不要把整包 JSON 印出來看**，只把篩選、統計後的結果帶回對話。仍要遵守流量限制（帶 Token）與上面的分頁深度上限。
+
+情境 A 的做法：
+
+1. **一律帶 `output_fields`**，只拿要用的欄位。單筆端點不能限定欄位，大筆資料改用列表端點：`/meets?會議代碼=院會-11-6-8&output_fields=會議代碼&output_fields=會議標題&output_fields=日期`（0.7KB；單筆 `/meet/院會-11-6-8` 是 88KB）。
+2. **`limit` 依每筆大小設**，不要用預設的 100：
+
+| 查詢 | 建議 `limit` | 實測大小 |
+|------|------|------|
+| `/speeches` 只取 `順序`、`發言者`、`發言者身分`、`內文` | 20～40 | 每則約 0.25～0.7KB；全欄位 100 則是 130～170KB |
+| `/speeches?q=…` 不取 `內文`（只回 `內文:highlight` 片段） | 30～50 | 30 則約 16KB |
+| `/meet_sections` 只取目錄欄位（見下方） | 一場會議全部（200） | 院會一場約 16KB；全欄位約 60KB |
+
+3. **先目錄、後內容；先搜尋片段、後全文**（見下方「長逐字稿分層取得」）。
+   - 一場會議的公報發言常分在**好幾個 `文件編號`**，段落目錄每一段要用**那一段自己的** `文件編號`＋`發言起`～`發言迄` 拿內容。
+   - 一個 `會議代碼` 可能**開好幾天**（院會常見：例如 院會-11-6-8 含 11-20 的議案討論與 12-01 的總質詢），問某一天的內容要加 `日期` 篩選。
+4. **跳過超長的區塊**：要看口頭發言就加 `區塊種類=發言`，排除附件、議事錄（動輒數萬到數十萬字）；`字數` 超過 15000 的單則發言（極少數）不要整則拿，給使用者 `來源網址`。
+
+### 長逐字稿分層取得
+
+```bash
+# 1. 目錄：這場會議分哪些段、每段對到哪些發言（院會一場約 16KB）
+/meet_sections?會議代碼=院會-11-6-8&sort=單元序<&sort=段序<&limit=200&output_fields=單元名稱&output_fields=段名&output_fields=段種類&output_fields=日期&output_fields=文件編號&output_fields=發言起&output_fields=發言迄&output_fields=發言數
+
+# 2. 估大小：要讀的那一段每則幾個字（73 則約 6KB），依每批 6000 字以內切
+/speeches?文件編號=1154904_00004&順序:141,213&limit=200&output_fields=字數
+
+# 3. 拿內容：一批一批拿
+/speeches?文件編號=1154904_00004&順序:141,170&區塊種類=發言&sort=順序<&limit=40&output_fields=順序&output_fields=發言者&output_fields=發言者身分&output_fields=內文
+
+# 只想找某個議題：先搜尋片段，再針對命中的那幾則拿全文（/speech/{發言編號}）
+/speeches?q="災害防救"&屆=11&會期=6&limit=30&output_fields=發言編號&output_fields=會議代碼&output_fields=日期&output_fields=發言者
+```
+
+要知道一場會議討論什麼：有段落目錄的看目錄的 `單元名稱`／`段名`；沒有的看 `/meets` 的 `會議資料`（各天的 `會議事由`），院會另看 `/meets` 的 `議事網資料`。
+委員會非預算審查日等沒有段落目錄的會議，直接用 `/speeches?會議代碼=…&區塊種類=發言&sort=順序<&limit=30&output_fields=…` 翻頁。
+
+---
+
 ## 資料型別與端點
 
-一共 13 種資料型別，每種都有「列表」與「單筆」兩種端點：
+一共 14 種資料型別，每種都有「列表」與「單筆」兩種端點：
 
 | 型別 | 列表端點 | 單筆端點 | ID 欄位 |
 |------|----------|----------|---------|
@@ -94,6 +139,8 @@ curl -s -X POST https://data.openfun.tw/api/v1/auth/token \
 | `q` | 全文搜尋（各型別搜尋欄位不同，見下方 `supported_filter_fields`） | `?q=食品安全` |
 | `sort` | 排序欄位，欄位名後接 `<` 升冪、`>` 降冪（不接預設降冪；**不是** `-` 前綴，`-` 會回錯誤）。多欄位重複給 `sort`（逗號分隔也收）；不認得的欄位回 400 | `?sort=最新進度日期>`、`?sort=單元序<&sort=段序<` |
 | `agg` | 對某欄位做聚合統計（回傳於 `aggs`） | `?agg=議案類別` |
+| `欄位:起,迄` | 範圍篩選，用 `:` 不是 `=`（`=` 會當成一般值比對）；可只給一邊（`順序:141,`、`順序:,10`）。回應的 `range` 有列出這個欄位才代表有生效 | `?日期:2026-11-01,2026-11-30`、`?順序:141,213` |
+| `output_fields` | 只回傳指定欄位，**重複給**（不接受逗號分隔）；用來篩選的欄位會自動一併回傳。單筆端點 `/{型別}/{id}` 不支援，要限定欄位改用列表端點加 ID 篩選 | `?output_fields=會議代碼&output_fields=日期` |
 | （型別專屬篩選欄位） | 每種型別不同，實際可用欄位會列在回應的 `supported_filter_fields` | `?屆=11&會期=5` |
 
 **列表回應格式：**
@@ -197,6 +244,7 @@ curl "https://ly.govapi.tw/v2/meet/委員會-11-5-20-18/meet_sections?sort=單�
 # 這一段的發言內文：用 文件編號 加 順序 區間
 curl "https://ly.govapi.tw/v2/speeches?文件編號=1154904_00004&順序:141,213&sort=順序<"
 ```
+內容很長時請照上方「長逐字稿分層取得」限定欄位、分批拿。
 
 ## 立委黨籍的黨徽（`/legislators` 的 `黨籍政黨編號`、`黨籍黨徽`）
 
@@ -242,16 +290,17 @@ curl "https://ly.govapi.tw/v2/speeches?文件編號=1154904_00004&順序:141,213
 公報出刊前（或公聽會這類沒有公報發言紀錄的會議），可加 `包含AI=1` 一起搜尋 IVOD 影片的 AI 逐字稿，一則發言一筆，欄位跟公報發言相同：
 
 - **同一場會議同一天只有一種來源**，不會同時搜到公報和 AI 版的同一段話：有公報就只有公報；沒有公報時是 `AI修正`（AI 逐字稿經語者校正與文字修正的版本，即 `/meet_ai_transcript` 最新的終結版）；再沒有才是 `AI轉錄`（影片語音辨識的原始結果）。公報出刊後 AI 版會自動移除。
-- **怎麼辨認**：`來源` 為 `公報`／`AI修正`／`AI轉錄`；AI 版另有 `AI版本`（例：`終結版-2`；AI 轉錄為 `原始`），`發言編號` 為 `ai-{IVOD_ID}-{秒數}`，`影片.秒數`／`影片.結束秒數` 可直接跳轉影片。
-- **AI 版沒有公報才有的欄位**（`文件編號`、公報頁碼、`質詢輪次`、提案、`表決代碼`…）；`區塊種類` 一律是 `發言`；`順序` 是當天第幾則。
+- **怎麼辨認**：`來源` 為 `公報`／`AI修正`／`AI轉錄`；AI 版另有 `AI版本`（例：`終結版-2`；AI 轉錄為 `原始`），`發言編號` 為 `ai-{IVOD_ID}-{秒數}`（同一秒有兩則以上時第二則起加 `-2`、`-3`），`影片.秒數`／`影片.結束秒數` 可直接跳轉影片。
+- **AI 版沒有公報才有的欄位**（`文件編號`、公報頁碼、`質詢輪次`、提案、`表決代碼`…）；`區塊種類` 一律是 `發言`；`順序` 是當天第幾則。分批拿 AI 版時用 `會議代碼`＋`日期`＋`順序:起,迄`。
+- AI 版的發言常被切得很碎（幾個字一則），拿全文前可先只取 `順序`、`字數`、`發言者` 看分布，再挑要讀的範圍。
 - **引用時要註明是 AI 逐字稿**：語音辨識可能聽錯字、認錯發言者（`發言者身分` 為 `待確認` 的是辨識不出是誰），正式引用請以公報為準。
 - 篩選 `來源=AI修正` 或 `來源=AI轉錄` 只看 AI 版（公報發言在資料裡沒有 `來源` 欄位，不能用 `來源=公報` 篩）。
 
 ```bash
 # 近期會議（含還沒出公報的）提到「災害防救」的發言，依會議分組
-curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/speeches?q=\"災害防救\"&屆=11&會期=6&包含AI=1&agg=會議代碼&agg=來源"
+curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://ly.govapi.tw/v2/speeches?q=\"災害防救\"&屆=11&會期=6&包含AI=1&agg=會議代碼&agg=來源"
 # 某場還沒有公報的會議的全部發言
-curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/meet/委員會-11-6-15-10/speeches?包含AI=1&sort=發言時間<&limit=100"
+curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://ly.govapi.tw/v2/meet/委員會-11-6-15-10/speeches?包含AI=1&sort=發言時間<&limit=100"
 ```
 
 ---
@@ -269,9 +318,9 @@ curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/meet/委�
 
 ```bash
 # 老年農民福利津貼暫行條例的所有版本，包含三讀未公布的 OCR 版本
-curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/law_versions?法律編號=01233&包含OCR=1"
+curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://ly.govapi.tw/v2/law_versions?法律編號=01233&包含OCR=1"
 # 所有三讀未公布的版本
-curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://v2.ly.govapi.tw/law_versions?現行版本=三讀未公布&包含OCR=1"
+curl -H "Authorization: Bearer $LYAPI_TOKEN" "https://ly.govapi.tw/v2/law_versions?現行版本=三讀未公布&包含OCR=1"
 ```
 
 ## 立委的參選紀錄：得票數、選舉公報政見、財產申報（在 CCAPI 查）
@@ -322,6 +371,7 @@ GET https://ly.govapi.tw/v2/swagger.yaml
 | 取得 Token | https://data.openfun.tw/user |
 | 分頁深度上限 | `(page-1)*limit + limit <= 10000`，超過回 413 |
 | `limit` 預設值 | 100 |
+| 限定回傳欄位 | `output_fields`（重複給）；直接讀回應的 agent 每次控制在 20KB 內 |
 | 全文搜尋參數 | `q` |
 | 聚合統計參數 | `agg` |
 | 排序參數 | `sort`（欄位名後接 `<` 升冪、`>` 降冪，預設降冪） |
