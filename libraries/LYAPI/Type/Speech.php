@@ -278,7 +278,9 @@ class LYAPI_Type_Speech extends LYAPI_Type
 
     public static function customData($data, $id)
     {
-        if (!isset($data->來源)) {
+        // 公報發言在 ES 裡沒有 來源，補上「公報」；AI 版（speech_ai，_id 為 ai-…）一定有 來源，
+        // 沒有表示 output_fields 沒選這個欄位，不能補成公報
+        if (!isset($data->來源) and strpos($id, 'ai-') !== 0) {
             $data->來源 = '公報';
         }
         return $data;
