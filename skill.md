@@ -40,6 +40,19 @@ curl -s -X POST https://data.openfun.tw/api/v1/auth/token \
 
 ---
 
+## ⚠️ 附給使用者看的網址：不要自己組（AI agent 必讀）
+
+本 API 只回資料，沒有網頁。回答時要附讓使用者打開核對的網址，**只能用下表或該網站 skill 寫的格式，不准照一般網站習慣猜**（例如 `meet.php?id=`、`/meeting/{id}` 都不存在）；格式查不到就不附網址，改給會議代碼等識別碼。
+
+| 要給使用者看的 | 網址 | 參數來自 |
+|---|---|---|
+| 一場會議（逐字稿、影片） | `https://lymeet.openfun.app/meet/{會議代碼}` | `/meets` 的 `會議代碼`（例 `委員會-11-6-36-10`，中文要網址編碼） |
+| 公報的某一段發言（影片跳到那段） | `https://lymeet.openfun.app/meet/{會議代碼}#{發言編號}` | `/speeches` 的 `發言編號` |
+| 還沒有公報的會議，AI 逐字稿的某個時間點 | `https://lymeet.openfun.app/meet/{會議代碼}#ai-{IVOD_ID}-{秒數}` | `包含AI=1` 時 `/speeches` 回的 `影片.IVOD_ID`、`影片.秒數`（Full 影片，從影片開頭算起的整數秒） |
+| 一部法律的條文、修法經過 | `https://lawtrace.tw/law/history/{法律編號}` | `/laws` 的 `法律編號` |
+
+其他頁面（跨多天會議的某一天、某位立委的發言、法律某個版本、議案對照表等）的格式，請先讀 [`tw.openfun~skill~lymeet`](https://data.openfun.tw/datasets/tw.openfun~skill~lymeet)（會議、發言）或 [`tw.openfun~skill~lawtrace`](https://data.openfun.tw/datasets/tw.openfun~skill~lawtrace)（法律、議案）再組。
+
 ## ⚠️ 分頁深度限制（Elasticsearch result window）
 
 底層是 Elasticsearch，`(page - 1) * limit + limit` 超過 **10000** 時會回 `413`：
