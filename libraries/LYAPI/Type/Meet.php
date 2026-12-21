@@ -81,6 +81,16 @@ class LYAPI_Type_Meet extends LYAPI_Type
                 'description' => '公報發言索引（/speeches）有沒有這場 [例: true]',
                 'type' => 'boolean',
             ],
+            '資料狀態.實際開會日期' => [
+                'es_field' => 'signals.held_dates',
+                'description' => '實際有開會的日期；排定好幾天的會議常提早散會，後面的日子就不開了。依議事錄「時間」欄，沒有議事錄時依 AI 逐字稿主席宣布散會；判斷不了的會議沒有這個欄位 [例: 2026-12-16]',
+                'type' => 'string',
+            ],
+            '資料狀態.未開會日期' => [
+                'es_field' => 'signals.not_held_dates',
+                'description' => '排定了但因提早散會沒有開會的日期 [例: 2026-12-17]',
+                'type' => 'string',
+            ],
             '議事網資料.關係文書.議案.法律編號' => [
                 'es_field' => 'ppg_data.關係文書.bills.laws.keyword',
                 'description' => '議事網資料.laws [例: 01177]',
@@ -112,6 +122,9 @@ class LYAPI_Type_Meet extends LYAPI_Type
             'signals.segmenters' => '切分器',
             'signals.vote_sections' => '表決段數',
             'signals.third_reading_sections' => '三讀段數',
+            'signals.held_dates' => '實際開會日期',
+            'signals.not_held_dates' => '未開會日期',
+            'signals.held_dates_source' => '開會日期依據', // 議事錄／AI逐字稿
             'signals.updated_at' => '更新時間',
             // 匯入端 imports/gazette/import-speech.php 解析公報會議紀錄開頭（時間、地點、主席、議程、與會人員名單），每份公報文件一筆；內層欄位名稱本身就是中文
             'gazette_header' => '公報會議資訊',
