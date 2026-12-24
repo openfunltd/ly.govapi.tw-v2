@@ -117,6 +117,13 @@ class LYAPI_SearchAction
                     throw new LYAPI_BadRequest(sprintf('不支援的排序欄位「%s」。sort 的寫法是欄位名後接 < 升冪或 > 降冪，多個欄位重複給 sort；這個資料的預設排序是 %s',
                         $field_name, implode('、', $default_sort_fields ?: ['（無）'])));
                 }
+                // 有些欄位單獨排序沒有意義，要先排另一個欄位（例：發言的「順序」在每份公報文件內重新起算，
+                // 多份文件的會議只排順序會把不同文件交錯在一起，先排文件編號）
+                foreach (LYAPI_Type::run($type, 'sortPrefix', [$field_name]) as $prefix) {
+                    if (!property_exists($cmd->sort, $prefix)) {
+                        $cmd->sort->{$prefix} = $way;
+                    }
+                }
                 $cmd->sort->{$es_field_name} = $way;
             }
             $records->sort = $sort_fields;
@@ -339,6 +346,12 @@ class LYAPI_SearchAction
                     $query_string[] = "{$target_key}=" . urlencode($obj->_id);
                 } else {
                     $query_string[] = "{$target_key}=" . urlencode($obj->_source->{$source_key});
+                }
+            }
+            // 子資料可以有自己的預設排序（例：/meet/{會議代碼}/speeches 照會議進行的順序由早到晚），呼叫端有給 sort 就用呼叫端的
+            if (!empty($rel['sort']) and !preg_grep('#^sort=#', $query_string)) {
+                foreach ($rel['sort'] as $f) {
+                    $query_string[] = 'sort=' . urlencode($f);
                 }
             }
             $query_string = implode('&', $query_string);

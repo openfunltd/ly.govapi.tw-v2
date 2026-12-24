@@ -235,8 +235,9 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 **8. 某場會議的完整發言紀錄（依順序）：**
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN" \
-  "https://ly.govapi.tw/v2/meet/委員會-11-5-20-18/speeches?limit=100&sort=順序<"
+  "https://ly.govapi.tw/v2/meet/委員會-11-5-20-18/speeches?limit=100"
 ```
+`/meet/{會議代碼}/speeches` 預設就是照會議進行由早到晚（日期、順序由小到大）。`順序` 在每份公報文件內從 0 重新起算（跨天的院會常有十幾份文件），用 `順序` 排序時 API 會自動先排 `文件編號`，不會把不同文件交錯在一起。
 
 **9. 某支 IVOD 影片對應的發言（可拿 `影片.秒數` 做影片跳轉）：**
 ```bash

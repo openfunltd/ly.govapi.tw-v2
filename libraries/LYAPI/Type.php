@@ -130,6 +130,14 @@ class LYAPI_Type
     }
 
     /**
+     * 依某個欄位排序時，要先排的 ES 欄位（見 Type/Speech.php 的「順序」）
+     */
+    public static function sortPrefix($field_name)
+    {
+        return [];
+    }
+
+    /**
      * 預設的排序欄位
      */
     public static function sortFields()

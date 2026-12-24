@@ -251,6 +251,12 @@ class LYAPI_Type_Speech extends LYAPI_Type
         ];
     }
 
+    /** 「順序」在每份公報文件內重新起算，排順序時先排文件編號（同一方向），多份文件的會議才不會交錯 */
+    public static function sortPrefix($field_name)
+    {
+        return $field_name === '順序' ? ['lcidc_id'] : [];
+    }
+
     public static function sortFields()
     {
         return [

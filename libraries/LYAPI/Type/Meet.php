@@ -244,6 +244,8 @@ class LYAPI_Type_Meet extends LYAPI_Type
                     '會議代碼' => '會議代碼',
                 ],
                 'subject' => '會議的公報發言（逐字稿以一次發言為單位）',
+                // 一場會議的發言照進行順序由早到晚（排順序時會先排文件編號，見 Type/Speech.php sortPrefix）
+                'sort' => ['日期<', '順序<'],
             ],
             'meet_sections' => [
                 'type' => 'meet_section',
