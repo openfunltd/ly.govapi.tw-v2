@@ -36,12 +36,14 @@ class LYAPI_SearchAction
             if (strpos($t, '=') !== false) {
                 return array_map('urldecode', explode('=', $t, 2));
             }
+            // 範圍篩選（日期:2020-02-01,2024-01-31）沒有等號，整段被 urlencode 時冒號、逗號會變成 %3A、%2C，先解碼再拆
+            $t = urldecode($t);
             if (strpos($t, ':') !== false) {
                 list($k, $range) = explode(':', $t, 2);
                 $range = explode(',', $range);
-                return [urldecode($k), $range];
+                return [$k, $range];
             }
-            throw new Exception("不支援的參數格式：{$t}");
+            throw new LYAPI_BadRequest("不支援的參數格式：{$t}");
         }, explode('&', $query_string));
     }
 
@@ -180,7 +182,7 @@ class LYAPI_SearchAction
                 $query_fields = self::getParams('query_fields');
                 foreach ($query_fields as $f) {
                     if (!in_array($f, $default_query_fields)) {
-                        throw new Exception(sprintf("query_fields 不支援 %s（支援：%s）", $f, implode(',', $default_query_fields)));
+                        throw new LYAPI_BadRequest(sprintf("query_fields 不支援 %s（支援：%s）", $f, implode(',', $default_query_fields)));
                     }
                 }
             } else {
@@ -217,7 +219,7 @@ class LYAPI_SearchAction
                 while (count($agg_fields)) {
                     $agg_field = array_pop($agg_fields);
                     if (!array_key_exists($agg_field, $filter_fields)) {
-                        throw new Exception(sprintf("agg 不支援 %s（支援：%s）", $agg_field, implode(',', array_keys($filter_fields))));
+                        throw new LYAPI_BadRequest(sprintf("agg 不支援 %s（支援：%s）", $agg_field, implode(',', array_keys($filter_fields))));
                     }
                     if ($filter_fields[$agg_field] === '') {
                         $es_field = LYAPI_Type::run($type, 'reverseField', [$agg_field]);
