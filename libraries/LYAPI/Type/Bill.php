@@ -189,36 +189,57 @@ class LYAPI_Type_Bill extends LYAPI_Type
         ];
     }
 
+    protected static function fetchDocHTML($type, $name)
+    {
+        $url = sprintf("https://lydata.ronny-s3.click/bill-doc-parsed/%s/%s.doc.gz", $type, $name);
+        $curl = curl_init();
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        $content = curl_exec($curl);
+        $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+        if ($http_code == 404) {
+            return null;
+        }
+        if ($http_code != 200 or $content === false) {
+            throw new Exception("Failed to fetch content ({$http_code}): " . $url);
+        }
+        $content = gzdecode($content);
+        if ($content === false) {
+            throw new Exception('Failed to decode content: ' . $url);
+        }
+        if (strpos($content, '{') === 0) {
+            $content = base64_decode(json_decode($content)->content);
+        }
+        return $content;
+    }
+
     public static function getDocHTML($data)
     {
         $billNo = $data->議案編號;
-        // 舊的議案文件轉在 bill-doc-parsed/html（LibreOffice），2024 年後改用 tika 轉在 bill-doc-parsed/tikahtml，兩邊都找
+        // 舊的議案文件轉在 bill-doc-parsed/html（LibreOffice），2024 年後改用 tika 轉在 bill-doc-parsed/tikahtml，兩邊都找。
+        // 關係文書有好幾份 doc 的議案（約 1,600 件）存成 {議案編號}-0、-1…，依序接起來；有分檔就不看主檔名
+        // （主檔名可能是當初下載到議事網轉址頁的轉換結果，例：201110131560000）
+        foreach (['tikahtml', 'html'] as $type) {
+            $parts = [];
+            for ($i = 0; $i < 50; $i ++) {
+                $c = self::fetchDocHTML($type, "{$billNo}-{$i}");
+                if (is_null($c)) break;
+                $parts[] = $c;
+            }
+            if ($parts) {
+                header('Content-Type: text/html; charset=utf-8');
+                echo implode("\n<hr>\n", $parts);
+                exit;
+            }
+        }
         foreach (['html', 'tikahtml'] as $type) {
-            $url = sprintf("https://lydata.ronny-s3.click/bill-doc-parsed/%s/%s.doc.gz", $type, $billNo);
-            $curl = curl_init();
-            curl_setopt($curl, CURLOPT_URL, $url);
-            curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-            $content = curl_exec($curl);
-            $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-            curl_close($curl);
-            if ($http_code == 404) {
+            $content = self::fetchDocHTML($type, $billNo);
+            if (is_null($content)) {
                 continue;
             }
-            if ($http_code != 200 or $content === false) {
-                throw new Exception("Failed to fetch content ({$http_code}): " . $url);
-            }
-            $content = gzdecode($content);
-            if ($content === false) {
-                throw new Exception('Failed to decode content: ' . $url);
-            }
             header('Content-Type: text/html; charset=utf-8');
-            if (strpos($content, '{') === 0) {
-                $content = json_decode($content);
-                $content = $content->content;
-                echo base64_decode($content);
-            } else {
-                echo $content;
-            }
+            echo $content;
             exit;
         }
         // 沒有這份文件是正常情況（不是每個議案都有關係文書），回 404 就好；S3 出錯才算 error
