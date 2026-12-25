@@ -56,6 +56,11 @@ class ApiController extends MiniEngine_Controller
                 }
             }
         }
+        // IVOD 2026-12-25 起用 IVOD代碼（full-{編號}／clip-{編號}）；舊的純數字照常可查：< 50000 當 Full、其他當 Clip
+        // （改代碼當時 Full 最大 17941、Clip 最小 86191）。不轉址，直接換成代碼查，不會跟轉址的用戶端壞掉
+        if ($type === 'ivod' and preg_match('#^\d+$#', $id[0] ?? '')) {
+            $id[0] = (intval($id[0]) < 50000 ? 'full-' : 'clip-') . intval($id[0]);
+        }
         OpenFunAPIHelper::checkUsage([
             'service' => 'lyapi2',
             'class' => "{$type}_item",

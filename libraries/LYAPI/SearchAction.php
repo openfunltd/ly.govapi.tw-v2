@@ -338,6 +338,16 @@ class LYAPI_SearchAction
                 return $records;
             }
             $rel = $relations[$sub[0]];
+            // only_if：這筆資料符合條件才有這項子資料（例：IVOD 的 speeches 只有 Full 影片有）
+            foreach (($rel['only_if'] ?? []) as $field => $value) {
+                $sk = LYAPI_Type::run($type, 'reverseField', [$field]);
+                if (($obj->_source->{$sk} ?? null) !== $value) {
+                    $records = new StdClass;
+                    $records->error = true;
+                    $records->message = "{$field}不是{$value}，沒有這項子資料";
+                    return $records;
+                }
+            }
             $query_string = explode('&', $query_string);
             foreach (($rel['map'] ?? []) as $source_key => $target_key) {
                 $source_key = LYAPI_Type::run($type, 'reverseField', [$source_key]);

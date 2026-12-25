@@ -51,12 +51,18 @@ class LYAPI_Type_Ivod extends LYAPI_Type
                 'type' => 'string',
                 'enum' => ['Clip', 'Full'],
             ],
+            'IVOD代碼' => [
+                'es_field' => 'key',
+                'description' => 'IVOD代碼 [例: full-17941]',
+                'type' => 'string',
+            ],
         ];
     }
 
     public static function getFieldMap()
     {
         return [
+            'key' => 'IVOD代碼',
             'id' => 'IVOD_ID',
             'url' => 'IVOD_URL',
             'date' => '日期',
@@ -80,10 +86,12 @@ class LYAPI_Type_Ivod extends LYAPI_Type
     public static function getIdFieldsInfo()
     {
         return [
-            'IVOD_ID' => [
-                'path_name' => 'id',
+            // 立法院的 Clip 和 Full 是兩套獨立編號（同一個數字兩邊都可能有），所以用 full-{編號}／clip-{編號}。
+            // 舊的純數字網址仍可用：< 50000 當 Full、其他當 Clip（見 ApiController::itemAction）
+            'IVOD代碼' => [
+                'path_name' => 'key',
                 'type' => 'string',
-                'example' => '156045',
+                'example' => 'full-17941',
             ],
         ];
     }
@@ -112,6 +120,7 @@ class LYAPI_Type_Ivod extends LYAPI_Type
             '委員名稱',
             '影片長度',
             '委員發言時間',
+            'IVOD代碼',
             'IVOD_ID',
             'IVOD_URL',
             '日期',
@@ -126,9 +135,13 @@ class LYAPI_Type_Ivod extends LYAPI_Type
     public static function getItemProperties()
     {
         return [
+            'IVOD代碼' => [
+                'type' => 'string',
+                'description' => 'IVOD 代碼：full-{IVOD_ID}／clip-{IVOD_ID}（Clip 和 Full 的 IVOD_ID 是兩套獨立編號，數字可能重複）',
+            ],
             'IVOD_ID' => [
                 'type' => 'integer',
-                'description' => 'IVOD 編號',
+                'description' => 'IVOD 編號（立法院 IVOD 網址上的數字；要搭配 影片種類 才能確定是哪一支）',
             ],
             'IVOD_URL' => [
                 'type' => 'string',
@@ -333,9 +346,13 @@ class LYAPI_Type_Ivod extends LYAPI_Type
     public static function getEntryProperties()
     {
         return [
+            'IVOD代碼' => [
+                'type' => 'string',
+                'description' => 'IVOD 代碼：full-{IVOD_ID}／clip-{IVOD_ID}（Clip 和 Full 的 IVOD_ID 是兩套獨立編號，數字可能重複）',
+            ],
             'IVOD_ID' => [
                 'type' => 'integer',
-                'description' => 'IVOD 編號',
+                'description' => 'IVOD 編號（立法院 IVOD 網址上的數字；要搭配 影片種類 才能確定是哪一支）',
             ],
             'IVOD_URL' => [
                 'type' => 'string',
@@ -447,6 +464,8 @@ class LYAPI_Type_Ivod extends LYAPI_Type
                 'map' => [
                     'IVOD_ID' => 'IVOD_ID',
                 ],
+                // 發言的 IVOD_ID 是 Full 的編號；Clip 的編號可能跟某支 Full 一樣，不能拿去查
+                'only_if' => ['影片種類' => 'Full'],
                 'subject' => 'Full 影片對應到的公報發言（帶影片秒數）',
             ],
         ];
