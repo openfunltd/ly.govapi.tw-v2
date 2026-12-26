@@ -199,6 +199,8 @@ class LYAPI_Type_Speech extends LYAPI_Type
             'images.thumb' => '縮圖網址', // 寬 300px 的 jpg；還沒產生時為 null
             'images.width' => '寬',
             'images.height' => '高',
+            'images.ocr' => 'OCR文字', // 掃描圖用 PaddleOCR 轉的文字（目前只做修正動議），未經人工校對；表格依欄位分段、欄與欄空一行
+            'images.ocr_score' => 'OCR信心', // OCR 各文字框信心分數的平均（0～1），不代表內容正確
             'vote_id' => '表決代碼', // 宣讀表決名單那則才有，對應 /vote/{表決代碼}
             'proposals' => '提案', // 宣讀的提案（附件裡的「案由／提案人／連署人」），一則常包好幾案，一案一筆
             'proposals.title' => '標題', // 例：民進黨黨團提案、委員廖偉翔等提案
