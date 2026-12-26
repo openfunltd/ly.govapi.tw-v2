@@ -56,6 +56,16 @@ class LYAPI_Type_Ivod extends LYAPI_Type
                 'description' => 'IVOD代碼 [例: full-17941]',
                 'type' => 'string',
             ],
+            'IVOD_ID' => [
+                'es_field' => 'id',
+                'description' => 'IVOD_ID [例: 17941]（Clip 和 Full 的編號是兩套，要確定是哪一支請搭配 影片種類，或改用 IVOD代碼）',
+                'type' => 'integer',
+            ],
+            '支援功能' => [
+                'es_field' => 'features.keyword',
+                'description' => '支援功能 [例: ai-transcript]（有 AI 逐字稿的影片）',
+                'type' => 'string',
+            ],
         ];
     }
 

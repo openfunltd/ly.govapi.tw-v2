@@ -20,6 +20,11 @@ class LYAPI_Type_GazetteAgenda extends LYAPI_Type
                 'description' => '公報編號 [例: 1137701]',
                 'type' => 'string',
             ],
+            '公報議程編號' => [
+                'es_field' => 'agenda_id.keyword',
+                'description' => '公報議程編號 [例: 1137701_00001]',
+                'type' => 'string',
+            ],
             '卷' => [
                 'es_field' => '',
                 'description' => '卷 [例: 113]',
@@ -38,6 +43,16 @@ class LYAPI_Type_GazetteAgenda extends LYAPI_Type
             '屆' => [
                 'es_field' => '',
                 'description' => '屆 [例: 11]',
+                'type' => 'integer',
+            ],
+            '會期' => [
+                'es_field' => '',
+                'description' => '會期 [例: 2]',
+                'type' => 'integer',
+            ],
+            '類別代碼' => [
+                'es_field' => '',
+                'description' => '類別代碼 [例: 1]（1 院會、3 委員會、4 質詢事項、5 議事錄、8 黨團協商紀錄…）',
                 'type' => 'integer',
             ],
             '會議日期' => [

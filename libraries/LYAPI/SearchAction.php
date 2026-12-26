@@ -47,6 +47,69 @@ class LYAPI_SearchAction
         }, explode('&', $query_string));
     }
 
+    /**
+     * 檢查參數：不認識的參數以前一律默默忽略，呼叫端以為有篩選、其實拿到全部資料
+     * （2026-12-26 查 access log：lymeet 送 /ivods?支援功能=…、外部服務送 /bills?term=…，都被忽略）。
+     * - 中文參數（篩選欄位都是中文；含重複編碼的亂碼）、`&amp;` 沒解開、`xxx[]`、常見的別家寫法（per_page、offset、term…）：回 400 並提示正確寫法
+     * - 其他英數參數（fbclid、utm_*、防快取的 v、_ 等）：照常回傳，放進 warnings
+     * 回傳 warnings 陣列
+     */
+    protected static function checkParams($type, $filter_fields)
+    {
+        $known = array_merge(['page', 'limit', 'output_fields', 'sort', 'q', 'agg', 'agg_size', 'query_fields'], array_keys($filter_fields));
+        if ($hidden = LYAPI_Type::run($type, 'defaultHidden')) {
+            $known[] = $hidden['param'];
+        }
+        $silent = ['api_key', 'fbclid', 'gclid', '_', 'v', 'callback'];
+        $hints = [
+            'per_page' => 'limit', 'size' => 'limit', 'page_size' => 'limit', 'pagesize' => 'limit', 'count' => 'limit', 'max' => 'limit',
+            'offset' => 'page（從 1 起算，每頁筆數用 limit）', 'from' => 'page（從 1 起算，每頁筆數用 limit）', 'start' => 'page（從 1 起算，每頁筆數用 limit）',
+            'term' => '屆', 'sessionPeriod' => '會期', 'query' => 'q', 'keyword' => 'q', 'search' => 'q', 'fields' => 'output_fields',
+            'order' => 'sort', 'order_by' => 'sort', 'sort_by' => 'sort',
+        ];
+        $supported = '支援的篩選欄位：' . implode('、', array_keys($filter_fields)) . '；其他參數：page、limit、output_fields、sort、q、query_fields、agg、agg_size';
+        $warnings = [];
+        foreach (self::$_params as $param) {
+            $k = $param[0];
+            if (in_array($k, $known, true)) {
+                continue;
+            }
+            if (strpos($k, 'amp;') === 0) {
+                throw new LYAPI_BadRequest("參數「{$k}」：網址裡的 & 被寫成 &amp;（HTML 跳脫沒有解開），請直接用 &");
+            }
+            if (substr($k, -2) === '[]') {
+                throw new LYAPI_BadRequest(sprintf('參數「%s」：不用加 []，多個值請重複給同名參數，例：%s=a&%s=b', $k, substr($k, 0, -2), substr($k, 0, -2)));
+            }
+            if (array_key_exists($k, $hints)) {
+                throw new LYAPI_BadRequest("不支援參數「{$k}」，請改用 {$hints[$k]}");
+            }
+            if (preg_match('#[^\x00-\x7f]#', $k)) {
+                // UTF-8 被當成 Latin-1／cp1252 再編一次：會出現 À～ÿ 這段字元（中文不會落在這裡），例：ç‰ˆæœ¬ç·¨è™Ÿ（版本編號）
+                if (!mb_check_encoding($k, 'UTF-8') or preg_match('#[\x{00C0}-\x{00FF}]#u', $k)) {
+                    throw new LYAPI_BadRequest("參數名稱是亂碼（可能被 urlencode 了兩次）。{$supported}");
+                }
+                // 提示：欄位名稱結尾相同（會議代碼 → 會議資料.會議代碼）或互相包含的篩選欄位
+                $similar = array_values(array_filter(array_keys($filter_fields), function ($f) use ($k) {
+                    return mb_substr($f, -mb_strlen($k) - 1) === ".{$k}" or mb_strpos($f, $k) !== false or mb_strpos($k, $f) !== false;
+                }));
+                $msg = "「{$k}」不是這個資料的篩選欄位";
+                if ($similar) {
+                    $msg .= '，是不是要用「' . implode('」或「', $similar) . '」？';
+                } elseif (in_array($k, LYAPI_Type::run($type, 'queryFields'))) {
+                    $msg .= "，要找這個欄位的內容請用 q 全文搜尋（可加 query_fields={$k}）。";
+                } else {
+                    $msg .= '。';
+                }
+                throw new LYAPI_BadRequest($msg . $supported);
+            }
+            if (in_array($k, $silent, true) or strpos($k, 'utm_') === 0) {
+                continue;
+            }
+            $warnings[] = "不認識的參數「{$k}」，已忽略。{$supported}";
+        }
+        return $warnings;
+    }
+
     public static function getCollections($type, $query_string)
     {
         self::setQueryString($query_string);
@@ -76,6 +139,9 @@ class LYAPI_SearchAction
         }
 
         $filter_fields = LYAPI_Type::run($type, 'filterFields');
+        if ($warnings = self::checkParams($type, $filter_fields)) {
+            $records->warnings = $warnings;
+        }
         $default_sort_fields = LYAPI_Type::run($type, 'sortFields');
         if (self::getParams('sort')) {
             // 正規寫法是 sort 重複給（sort=卷<&sort=期<），但 sort=卷<,期 這種寫法常有人試，一併接受
