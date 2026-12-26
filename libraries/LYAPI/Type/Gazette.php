@@ -32,6 +32,7 @@ class LYAPI_Type_Gazette extends LYAPI_Type
             'comVolume' => '期',
             'comBookId' => '冊別',
             'published_at' => '發布日期',
+            'pdf_url' => 'PDF網址', // 整冊 PDF（立法院議事暨公報資訊網），早年是掃描檔
             '_id' => '公報編號',
         ];
     }
